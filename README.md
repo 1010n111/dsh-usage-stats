@@ -96,7 +96,7 @@ config:
 
 ## 🧩 兼容性
 
-目前已在 DeepSeek Harness `0.2.1-rc.3`、Node.js `22.19+` 和 `24+` 上测试，可用于官方 Web UI，以及加载该 Web UI 的桌面封装。
+目前已在 DeepSeek Harness `0.2.1-rc.3`、`0.4.0-rc.2`、Node.js `22.19+` 和 `24+` 上测试，可用于官方 Web UI，以及加载该 Web UI 的桌面封装。
 
 Harness 仍在持续更新。本文仅声明经过实际测试的运行环境；其他版本可能可以正常运行，但不在当前验证范围内。详细信息见 [兼容性说明](./docs/COMPATIBILITY.md)。
 

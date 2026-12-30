@@ -77,7 +77,7 @@ try {
   const installedManifest = JSON.parse(await readFile(join(dirname(profilePath), 'node_modules', 'dsh-usage-stats', 'package.json'), 'utf8'))
   const bundledOfficialPackages = Object.keys(installedManifest.dependencies ?? {}).filter(name => name.startsWith('@deepseek-ai/'))
   if (bundledOfficialPackages.length > 0) throw new Error(`Installed plugin has regular official dependencies: ${bundledOfficialPackages.join(', ')}`)
-  if (installedManifest.version !== '0.1.16') throw new Error(`Unexpected installed plugin version: ${installedManifest.version}`)
+  if (installedManifest.version !== '0.1.17') throw new Error(`Unexpected installed plugin version: ${installedManifest.version}`)
 
   const dump = await runNode(dshBin, ['--profile', 'web', '--dump-config'])
   if (!dump.stdout.includes('dsh-usage-stats')) throw new Error('Composed config does not contain the plugin')
@@ -96,7 +96,7 @@ try {
   const url = await new Promise((resolvePromise, reject) => {
     const timeout = setTimeout(() => reject(new Error(`Web startup timed out\n${startupOutput}\n${startupError}`)), 30000)
     const inspect = () => {
-      const match = startupOutput.match(/http:\/\/127\.0\.0\.1:\d+/)
+      const match = startupOutput.match(/http:\/\/127\.0\.0\.1:\d+\/\?token=\S+/)
       if (!match) return
       clearTimeout(timeout)
       resolvePromise(match[0])
@@ -108,8 +108,14 @@ try {
     })
   })
 
+  const origin = new URL(url).origin
+  const entryResponse = await fetch(url, { redirect: 'manual' })
+  const cookie = entryResponse.headers.getSetCookie().map(value => value.split(';')[0]).join('; ')
+  if (cookie === '') throw new Error(`Token entry did not set a cookie: ${entryResponse.status}`)
+  const api = (path, init = {}) => fetch(`${origin}${path}`, { ...init, headers: { ...(init.headers ?? {}), cookie } })
+
   const query = 'from=2026-08-14&to=2026-08-14&scope=all&timeZone=UTC'
-  const snapshotResponse = await fetch(`${url}/usage-stats/v1/snapshot?${query}`)
+  const snapshotResponse = await api(`/usage-stats/v1/snapshot?${query}`)
   if (!snapshotResponse.ok) throw new Error(`Snapshot returned ${snapshotResponse.status}`)
   const snapshot = await snapshotResponse.json()
   if (!snapshot.allTime?.totals || !Array.isArray(snapshot.days) || snapshot.days.length !== 1) {
@@ -127,18 +133,18 @@ try {
   if (rebuiltCache?.schema !== 4 || !Array.isArray(rebuiltCache.sessions) || rebuiltCache.sessions.length !== 0) {
     throw new Error('Cache was not rebuilt with schema 4')
   }
-  const callsResponse = await fetch(`${url}/usage-stats/v1/calls?${query}&page=1&pageSize=50`)
+  const callsResponse = await api(`/usage-stats/v1/calls?${query}&page=1&pageSize=50`)
   const calls = await callsResponse.json()
   if (!callsResponse.ok || calls.indexReady !== true || !Array.isArray(calls.items) || calls.total !== 0) {
     throw new Error('Calls endpoint contract failed')
   }
-  const invalidLimitResponse = await fetch(`${url}/usage-stats/v1/calls?${query}&maxRecords=10001`)
+  const invalidLimitResponse = await api(`/usage-stats/v1/calls?${query}&maxRecords=10001`)
   if (invalidLimitResponse.status !== 400) throw new Error('Calls retention-limit validation failed')
-  const headResponse = await fetch(`${url}/usage-stats/v1/snapshot?${query}`, { method: 'HEAD' })
+  const headResponse = await api(`/usage-stats/v1/snapshot?${query}`, { method: 'HEAD' })
   if (!headResponse.ok || (await headResponse.text()) !== '') throw new Error('HEAD contract failed')
-  const postResponse = await fetch(`${url}/usage-stats/v1/snapshot?${query}`, { method: 'POST' })
+  const postResponse = await api(`/usage-stats/v1/snapshot?${query}`, { method: 'POST' })
   if (postResponse.status !== 405) throw new Error('Write-method fence failed')
-  const csvResponse = await fetch(`${url}/usage-stats/v1/export.csv?${query}`)
+  const csvResponse = await api(`/usage-stats/v1/export.csv?${query}`)
   const csv = (await csvResponse.text()).replace(/^\uFEFF/, '')
   if (!csvResponse.ok || !csv.startsWith('"date"')) throw new Error('CSV export failed')
 

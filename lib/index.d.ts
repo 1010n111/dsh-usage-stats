@@ -1,7 +1,6 @@
 import z from "@deepseek-ai/schemastery";
 import { Context } from "@deepseek-ai/cordis";
 import { SessionEvent, SessionHeader } from "@deepseek-ai/dsh-session";
-//#region src/types.d.ts
 type TaskScope = 'all' | 'main' | 'subtasks';
 interface TokenBreakdown {
   input: number;
@@ -126,8 +125,6 @@ interface StatsSnapshot {
     lastUpdatedAt: number | null;
   };
 }
-//#endregion
-//#region src/core.d.ts
 /** Per-session in-memory state for pairing step timing and reasoning effort. */
 interface CollectState {
   openStep: {
@@ -148,8 +145,6 @@ declare function aggregateCalls(sessions: Iterable<SessionSummary>, query: Calls
   total: number;
 };
 declare function exportCsv(snapshot: StatsSnapshot): string;
-//#endregion
-//#region src/index.d.ts
 declare const name = "usage-stats";
 declare const inject: string[];
 interface Config {
@@ -160,5 +155,4 @@ interface Config {
 }
 declare const Config: z<Config>;
 declare function apply(ctx: Context, config?: Config): void;
-//#endregion
 export { type ActivityRecord, type CallRecord, type CallsFilter, type CallsPage, type CallsQuery, Config, type DayStats, type IndexCache, type ModelStats, type SessionSummary, type StatsQuery, type StatsSnapshot, type TaskScope, type TokenBreakdown, activityFromEvent, aggregateCalls, aggregateStats, appendActivity, apply, collectCalls, exportCsv, inject, name, newCollectState, summarizeSession };

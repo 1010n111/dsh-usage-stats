@@ -5,6 +5,10 @@ Versioning while DeepSeek Harness remains in developer preview.
 
 ## [Unreleased]
 
+### Fixed
+
+- Widened the declared DSH peer ranges to `>=0.2.1-rc.3 <0.5.0` and verified the plugin against DeepSeek Harness `0.4.0-rc.2` (typecheck, unit tests, clean-profile smoke run).
+
 ### Changed
 
 - Refreshed the light-theme demo and both full-page screenshots to show the
